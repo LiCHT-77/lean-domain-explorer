@@ -1,0 +1,15 @@
+name = "leanDomainExplorer"
+version = "0.1.0"
+defaultTargets = ["LeanDomainExplorer"]
+
+[leanOptions]
+relaxedAutoImplicit = false
+autoImplicit = false
+
+[[lean_lib]]
+name = "LeanDomainExplorer"
+
+[[lean_exe]]
+name = "ldx"
+root = "LeanDomainExplorer.Main"
+supportInterpreter = true
