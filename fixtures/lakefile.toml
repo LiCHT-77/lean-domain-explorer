@@ -1,0 +1,13 @@
+name = "fixture"
+defaultTargets = ["Fixture"]
+
+[leanOptions]
+relaxedAutoImplicit = false
+autoImplicit = false
+
+[[require]]
+name = "leanDomainExplorer"
+path = "../extractor"
+
+[[lean_lib]]
+name = "Fixture"
