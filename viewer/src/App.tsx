@@ -7,11 +7,35 @@ import { DetailPane } from './panes/DetailPane'
 
 const GRAPH_URL = new URLSearchParams(location.search).get('graph') ?? '/graph.json'
 
+/** Below this width the three panes do not fit side by side. */
+const NARROW = '(max-width: 900px)'
+
+type Pane = 'explorer' | 'graph' | 'detail'
+
+const PANE_LABELS: ReadonlyArray<[Pane, string]> = [
+  ['explorer', 'Declarations'],
+  ['graph', 'Graph'],
+  ['detail', 'Source'],
+]
+
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches)
+  useEffect(() => {
+    const query = window.matchMedia(NARROW)
+    const update = () => setNarrow(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return narrow
+}
+
 export function App() {
   const [graph, setGraph] = useState<DomainGraph | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [options, setOptions] = useState<ViewOptions | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  const [pane, setPane] = useState<Pane>('graph')
+  const narrow = useNarrow()
 
   useEffect(() => {
     fetch(GRAPH_URL)
@@ -60,17 +84,39 @@ export function App() {
     if (id !== null) update({ focus: id })
   }
 
+  const shows = (candidate: Pane) => !narrow || pane === candidate
+
   return (
-    <div className="layout">
-      <Explorer
-        graph={graph}
-        options={options}
-        selected={selected}
-        onSelect={select}
-        onChange={update}
-      />
-      <GraphPane view={view} selected={selected} onSelect={select} />
-      <DetailPane graph={graph} collapsed={collapsed} selected={selected} onSelect={select} />
+    <div className={narrow ? 'layout narrow' : 'layout'}>
+      {narrow && (
+        <nav className="tabs">
+          {PANE_LABELS.map(([candidate, label]) => (
+            <button
+              key={candidate}
+              className={pane === candidate ? 'active' : ''}
+              onClick={() => setPane(candidate)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+      {shows('explorer') && (
+        <Explorer
+          graph={graph}
+          options={options}
+          selected={selected}
+          onSelect={(id) => {
+            select(id)
+            setPane('graph')
+          }}
+          onChange={update}
+        />
+      )}
+      {shows('graph') && <GraphPane view={view} selected={selected} onSelect={select} />}
+      {shows('detail') && (
+        <DetailPane graph={graph} collapsed={collapsed} selected={selected} onSelect={select} />
+      )}
     </div>
   )
 }

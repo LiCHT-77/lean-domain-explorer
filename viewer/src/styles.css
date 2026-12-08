@@ -25,8 +25,30 @@ body {
   height: 100vh;
 }
 
+/* The three panes need 48rem of fixed side columns, which leaves the graph
+   nothing on a phone. One pane at a time instead, chosen by the tabs. */
+.layout.narrow {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  border: 1px solid var(--line);
+  flex: 1;
+  text-align: center;
+  padding: 0.5rem;
+}
+
 .pane {
   overflow: auto;
+  min-width: 0;
   border-right: 1px solid var(--line);
   padding: 0.75rem;
 }
