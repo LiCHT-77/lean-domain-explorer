@@ -42,9 +42,30 @@ async function render() {
   return container
 }
 
+function drawn(container: HTMLElement): ReadonlyArray<string> {
+  return [...container.querySelectorAll('.react-flow__node-declaration')].map(
+    (node) => node.getAttribute('data-id') as string,
+  )
+}
+
+/** React listens to its own value setter, so assigning `value` is not typing. */
+function type(input: HTMLInputElement, value: string): void {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
+    ?.set as (this: HTMLInputElement, text: string) => void
+  setter.call(input, value)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+function declaration(container: HTMLElement, id: string): HTMLElement {
+  const found = container.querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"]`)
+  if (found === null) throw new Error(`${id} is not drawn`)
+  return found
+}
+
 describe('viewer', () => {
   beforeEach(() => {
     viewportWidth = 1400
+    history.replaceState(null, '', '/')
     document.body.replaceChildren()
   })
 
@@ -71,6 +92,106 @@ describe('viewer', () => {
       'def Stock.reserve (s : Stock) (q : Quantity) : Option Stock :=',
     )
     expect(detail?.textContent).toContain('Depends on')
+  })
+
+  it('keeps the whole graph when a drawn declaration is clicked', async () => {
+    const container = await render()
+    const before = drawn(container)
+    expect(before.length).toBeGreaterThan(20)
+    await act(async () => {
+      declaration(container, 'Fixture.Stock').click()
+    })
+    expect(drawn(container)).toEqual(before)
+    expect(location.search).toBe('?sel=Fixture.Stock')
+    expect(container.querySelector('.detail')?.textContent).toContain('Fixture.Stock')
+    expect(container.querySelector('.react-flow__node.is-selected')).not.toBeNull()
+  })
+
+  it('explores from a declaration, and comes back to where it was', async () => {
+    const container = await render()
+    const whole = drawn(container)
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('[data-id="Fixture.Stock"] .declaration-node-focus')!.click()
+    })
+    expect(location.search).toBe('?focus=Fixture.Stock&sel=Fixture.Stock')
+    expect(drawn(container)).toEqual(['Fixture.Quantity', 'Fixture.SkuId', 'Fixture.Stock'])
+    expect([...container.querySelectorAll('.breadcrumbs .crumb')].map((c) => c.textContent)).toEqual(
+      ['whole project', 'Stock'],
+    )
+
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('.breadcrumbs .crumb')!.click()
+    })
+    expect(drawn(container)).toEqual(whole)
+    expect(location.search).toBe('?sel=Fixture.Stock')
+  })
+
+  it('opens on the view a link describes', async () => {
+    history.replaceState(null, '', '/?focus=Fixture.Stock&depth=1&dir=upstream')
+    const container = await render()
+    expect(drawn(container)).toEqual([
+      'Fixture.Stock',
+      'Fixture.Stock.available',
+      'Fixture.Stock.release',
+      'Fixture.Stock.reserve',
+      'Fixture.Stock.totalUnits',
+      'Fixture.available_le_total',
+      'Fixture.release_preserves_on_hand',
+      'Fixture.reserve_preserves_on_hand',
+      'Fixture.stockLedgerIsConsistent',
+    ])
+  })
+
+  it('jumps to a declaration from the command palette', async () => {
+    const container = await render()
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
+    })
+    const input = document.querySelector<HTMLInputElement>('.palette input')
+    expect(input).not.toBeNull()
+    await act(async () => {
+      type(input as HTMLInputElement, 'stock.res')
+    })
+    const results = [...document.querySelectorAll('.palette-results button')]
+    expect(results.map((button) => button.textContent)).toEqual([
+      'definitionFixture.Stock.reserveFixture.Inventory',
+    ])
+    await act(async () => {
+      ;(results[0] as HTMLButtonElement).click()
+    })
+    expect(document.querySelector('.palette')).toBeNull()
+    expect(location.search).toBe('?focus=Fixture.Stock.reserve&sel=Fixture.Stock.reserve')
+    expect(drawn(container)).toContain('Fixture.Stock.reserve')
+  })
+
+  it('groups the drawing by module until the reader turns it off', async () => {
+    const container = await render()
+    const modules = () =>
+      [...container.querySelectorAll('.module-node-label')].map((node) => node.textContent)
+    expect(modules()).toEqual([
+      'Fixture.Core',
+      'Fixture.Invariant',
+      'Fixture.Inventory',
+      'Fixture.Order',
+      'Fixture.Payment',
+    ])
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('.graph-toolbar .toggle')!.click()
+    })
+    expect(modules()).toEqual([])
+    expect(location.search).toBe('?group=off')
+  })
+
+  it('shows what the project is made of before anything is picked', async () => {
+    const container = await render()
+    const detail = () => container.querySelector('.detail') as HTMLElement
+    expect(detail().textContent).toContain('Most depended on')
+    const first = detail().querySelector('.edges button') as HTMLButtonElement
+    expect(first.textContent).toContain('Fixture.Quantity')
+    await act(async () => {
+      first.click()
+    })
+    expect(detail().textContent).toContain('Fields')
   })
 
   it('draws the focused declaration and its dependencies', async () => {

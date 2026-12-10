@@ -1,11 +1,21 @@
 :root {
-  --bg: #11151c;
-  --panel: #171c25;
-  --line: #2a3140;
-  --text: #dfe4ec;
+  --bg: #0d1117;
+  --panel: #131821;
+  --raised: #1a212d;
+  --line: #242c3a;
+  --line-soft: #1c2330;
+  --text: #e3e8f0;
   --muted: #8a94a6;
   --accent: #6aa9ff;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+
+  --tone-type: #6aa9ff;
+  --tone-value: #49c7a6;
+  --tone-rule: #b48cff;
+  --tone-proof: #f0b05d;
+  --tone-generated: #64718a;
+
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 15px;
   color-scheme: dark;
 }
 
@@ -17,15 +27,29 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #273040;
+  border-radius: 6px;
+  border: 2px solid var(--panel);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #33405a;
 }
 
 .layout {
   display: grid;
-  grid-template-columns: 22rem 1fr 26rem;
+  grid-template-columns: 21rem minmax(0, 1fr) 25rem;
   height: 100vh;
 }
 
-/* The three panes need 48rem of fixed side columns, which leaves the graph
+/* The three panes need 46rem of fixed side columns, which leaves the graph
    nothing on a phone. One pane at a time instead, chosen by the tabs. */
 .layout.narrow {
   grid-template-columns: 1fr;
@@ -36,77 +60,160 @@ body {
   display: flex;
   gap: 0.4rem;
   padding: 0.4rem;
+  background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
 
 .tabs button {
-  border: 1px solid var(--line);
   flex: 1;
-  text-align: center;
-  padding: 0.5rem;
+  justify-content: center;
+  border: 1px solid var(--line);
 }
 
 .pane {
   overflow: auto;
   min-width: 0;
+  background: var(--panel);
+}
+
+.pane.explorer {
   border-right: 1px solid var(--line);
-  padding: 0.75rem;
+  padding: 1rem 0.9rem 2rem;
+}
+
+.pane.detail {
+  border-left: 1px solid var(--line);
+  padding: 1rem 0.9rem 3rem;
 }
 
 .pane.graph {
   display: flex;
   flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
   padding: 0;
 }
 
-.pane.graph > div:first-child {
-  flex: 1;
+.startup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  height: 100vh;
 }
 
-.startup {
-  padding: 2rem;
+.spinner {
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 h1 {
-  font-size: 1.1rem;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 
 h2 {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  margin: 1rem 0 0.4rem;
+  font-size: 0.95rem;
+  margin: 0;
+  word-break: break-all;
 }
 
 h3 {
-  font-size: 0.8rem;
-  margin: 0.8rem 0 0.3rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+  font-weight: 600;
+  margin: 1.4rem 0 0.5rem;
 }
 
 .meta {
   color: var(--muted);
   font-size: 0.75rem;
-  margin: 0.2rem 0;
+  margin: 0.15rem 0;
 }
 
 .error {
   color: #ff8c8c;
 }
 
-label {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--muted);
-  margin: 0.3rem 0;
+code,
+kbd,
+pre {
+  font-family: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', monospace;
 }
 
-label.inline {
-  display: flex;
+button {
+  display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
   color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.4rem;
+  text-align: left;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--raised);
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+button.active {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+
+button.primary {
+  background: var(--accent);
+  color: #0b1017;
+  font-weight: 600;
+  padding: 0.4rem 0.8rem;
+}
+
+button.link-button {
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+button.link-button:hover {
+  background: none;
+  color: var(--accent);
 }
 
 select,
@@ -115,170 +222,620 @@ input[type='search'] {
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 0.3rem;
-}
-
-button {
-  background: none;
-  border: 1px solid transparent;
-  color: var(--text);
-  cursor: pointer;
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
   font: inherit;
-  font-size: 0.78rem;
-  text-align: left;
-  padding: 0.2rem 0.3rem;
-  border-radius: 4px;
+  font-size: 0.8rem;
 }
 
-button:hover {
-  background: #202836;
-}
-
-button.active {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.modes {
+label.inline {
   display: flex;
-  gap: 0.4rem;
-}
-
-.modes button {
-  border: 1px solid var(--line);
-  flex: 1;
-  text-align: center;
-}
-
-.focus {
-  display: flex;
-  gap: 0.4rem;
   align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
   color: var(--text);
-  word-break: break-all;
+  margin: 0.35rem 0;
+  cursor: pointer;
 }
 
 details summary {
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--muted);
-  margin-top: 0.8rem;
+  margin-top: 0.7rem;
+  list-style-position: outside;
+}
+
+details summary::marker {
+  color: var(--line);
+}
+
+details[open] summary {
+  color: var(--text);
+}
+
+.tag {
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+  background: color-mix(in srgb, var(--tone-generated) 18%, transparent);
+  color: var(--tone-generated);
+  white-space: nowrap;
+  flex: none;
+}
+
+.tag[data-tone='type'] {
+  background: color-mix(in srgb, var(--tone-type) 16%, transparent);
+  color: var(--tone-type);
+}
+.tag[data-tone='value'] {
+  background: color-mix(in srgb, var(--tone-value) 16%, transparent);
+  color: var(--tone-value);
+}
+.tag[data-tone='rule'] {
+  background: color-mix(in srgb, var(--tone-rule) 16%, transparent);
+  color: var(--tone-rule);
+}
+.tag[data-tone='proof'] {
+  background: color-mix(in srgb, var(--tone-proof) 16%, transparent);
+  color: var(--tone-proof);
+}
+
+/* Explorer */
+
+.explorer-header h1 {
+  margin-bottom: 0.2rem;
+}
+
+.modes {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0.9rem 0 0.4rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.2rem;
+}
+
+.modes button {
+  flex: 1;
+  justify-content: center;
+  font-size: 0.78rem;
+  padding: 0.3rem;
+}
+
+.search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0.5rem 0 0.3rem;
+  background: var(--panel);
+}
+
+.count {
+  margin-bottom: 0.6rem;
 }
 
 .module h3 {
+  position: sticky;
+  top: 2.6rem;
+  background: var(--panel);
+  margin: 0.9rem 0 0.25rem;
+  padding: 0.2rem 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.74rem;
   color: var(--muted);
-  font-weight: 500;
+  z-index: 1;
 }
 
 .declarations ul,
 .edges,
-.fields {
+.fields,
+.shortcuts,
+.palette-results {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.declarations li button {
-  display: flex;
-  gap: 0.4rem;
+button.declaration {
   width: 100%;
-  word-break: break-all;
+  font-size: 0.78rem;
+  padding: 0.2rem 0.35rem;
 }
 
-.tag {
-  font-size: 0.65rem;
-  border-radius: 3px;
-  padding: 0 0.3rem;
-  background: #2a3140;
-  color: var(--muted);
+.declaration-id {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.tag.structure,
-.tag.inductive {
-  background: #243b53;
-  color: #8ec5ff;
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0.2rem;
 }
 
-.tag.theorem,
-.tag.axiom {
-  background: #3b2f1f;
-  color: #ffc880;
+button.chip {
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.7rem;
+  padding: 0.12rem 0.4rem;
 }
 
-.tag.predicate {
-  background: #2c3b26;
-  color: #a5e38a;
+button.chip.active {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--text);
+  background: var(--raised);
+}
+
+.filters {
+  margin-top: 1.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.filters h2 {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+  margin-bottom: 0.4rem;
+}
+
+/* Graph pane */
+
+.graph-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+button.icon {
+  border: 1px solid var(--line);
+  padding: 0.15rem 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+button.crumb {
+  font-size: 0.78rem;
+  color: var(--muted);
+  padding: 0.15rem 0.35rem;
+  white-space: nowrap;
+}
+
+button.crumb.active {
+  color: var(--text);
+  background: var(--raised);
+}
+
+.breadcrumbs button + button::before {
+  content: '›';
+  color: var(--line);
+  margin-right: 0.35rem;
+}
+
+.graph-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.field select {
+  width: auto;
+  padding: 0.15rem 0.3rem;
+  font-size: 0.74rem;
+}
+
+button.toggle {
+  border: 1px solid var(--line);
+  font-size: 0.74rem;
+  padding: 0.2rem 0.5rem;
+}
+
+.graph-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.graph-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.graph-empty button {
+  pointer-events: auto;
+}
+
+.graph-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0.7rem;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.legend {
+  display: flex;
+  gap: 0.8rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.swatch {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
+}
+
+/* Graph nodes */
+
+.react-flow__node {
+  cursor: pointer;
+}
+
+.react-flow__handle {
+  opacity: 0;
+}
+
+.declaration-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1rem;
+  height: 100%;
+  padding: 0.35rem 0.6rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tone-generated);
+  border-radius: 7px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.declaration-node[data-tone='type'] {
+  border-left-color: var(--tone-type);
+}
+.declaration-node[data-tone='value'] {
+  border-left-color: var(--tone-value);
+}
+.declaration-node[data-tone='rule'] {
+  border-left-color: var(--tone-rule);
+}
+.declaration-node[data-tone='proof'] {
+  border-left-color: var(--tone-proof);
+}
+
+.declaration-node-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.declaration-node-kind {
+  font-size: 0.65rem;
+  color: var(--muted);
+}
+
+/* Zoomed out, a node is a label: the kind line is unreadable anyway. */
+.graph-canvas[data-detail='mid'] .declaration-node-kind,
+.graph-canvas[data-detail='far'] .declaration-node-kind {
+  display: none;
+}
+
+.graph-canvas[data-detail='mid'] .declaration-node-name {
+  font-size: 1.25rem;
+}
+
+.graph-canvas[data-detail='far'] .declaration-node-name {
+  font-size: 2rem;
+}
+
+.graph-canvas[data-detail='far'] .module-node-label {
+  font-size: 2rem;
+}
+
+.graph-canvas[data-detail='mid'] .module-node-label {
+  font-size: 1.25rem;
+}
+
+.declaration-node-focus {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  opacity: 0;
+  padding: 0 0.25rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.declaration-node:hover {
+  border-color: #3a475e;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+
+.declaration-node:hover .declaration-node-focus {
+  opacity: 1;
+}
+
+.react-flow__node.is-selected .declaration-node {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.react-flow__node.is-focus .declaration-node {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--raised));
+}
+
+.react-flow__node.is-dim {
+  opacity: 0.25;
+}
+
+.module-node {
+  height: 100%;
+  width: 100%;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.015);
+  padding: 0.35rem 0.7rem;
+  cursor: default;
+}
+
+.module-node-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.module-node-count {
+  font-size: 0.68rem;
+  color: var(--line);
+  margin-left: 0.4rem;
+}
+
+.react-flow__edge.is-dim {
+  opacity: 0.12;
+}
+
+.react-flow__edge-text {
+  font-size: 8px;
+  fill: var(--muted);
+}
+
+.react-flow__edge-textbg {
+  fill: var(--bg);
+}
+
+.react-flow__controls-button {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  fill: var(--text);
+}
+
+.react-flow__controls-button:hover {
+  background: var(--raised);
+}
+
+.react-flow__minimap {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.react-flow__attribution {
+  background: transparent;
+}
+
+.react-flow__attribution a {
+  color: var(--line);
+}
+
+/* Detail pane */
+
+.detail-header {
+  position: sticky;
+  top: -1rem;
+  background: var(--panel);
+  padding-top: 0.2rem;
+  z-index: 1;
+}
+
+.detail-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
 }
 
 pre.signature,
 pre.source {
   background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 0.5rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 7px;
+  padding: 0.6rem;
   overflow: auto;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
+  line-height: 1.5;
   white-space: pre-wrap;
+  margin: 0.5rem 0;
+}
+
+pre.signature {
+  color: var(--tone-type);
 }
 
 .edges li {
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.6rem;
   align-items: baseline;
+  padding: 0.05rem 0;
+  font-size: 0.78rem;
 }
 
 .edges li button {
+  min-width: 0;
+  font-size: 0.78rem;
   word-break: break-all;
 }
 
-.fields li {
-  font-size: 0.78rem;
-  margin: 0.15rem 0;
+.edges li .meta {
+  white-space: nowrap;
+  flex: none;
 }
 
-.react-flow__node.flow-node {
+.fields li {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  padding: 0.12rem 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.field-name {
+  color: var(--text);
+  flex: none;
+}
+
+.field-type {
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.shortcuts li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+  padding: 0.15rem 0;
+}
+
+kbd {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  padding: 0.05rem 0.3rem;
+  color: var(--text);
+}
+
+/* Command palette */
+
+.palette-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 12, 0.6);
+  backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: center;
+  padding-top: 12vh;
+  z-index: 10;
+}
+
+.palette {
+  width: min(40rem, 92vw);
+  height: fit-content;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  color: var(--text);
-  font-size: 0.72rem;
-  white-space: pre-line;
-  text-align: center;
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.palette input[type='search'] {
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0.8rem 1rem;
+  font-size: 0.95rem;
+}
+
+.palette-results {
+  overflow: auto;
   padding: 0.3rem;
 }
 
-.react-flow__node.selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+.palette-results button {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.82rem;
 }
 
-.react-flow__node.structure,
-.react-flow__node.inductive {
-  border-color: #3d6a9c;
+.palette-results button .meta {
+  margin-left: auto;
+  white-space: nowrap;
 }
 
-.react-flow__node.theorem,
-.react-flow__node.axiom {
-  border-color: #8a6a35;
+.palette-results li.meta {
+  padding: 0.8rem 1rem;
 }
 
-.react-flow__node.predicate {
-  border-color: #4f7a42;
+/* A phone has no room for an overview map beside a one-pane graph. */
+@media (max-width: 900px) {
+  .react-flow__minimap {
+    display: none;
+  }
+
+  .breadcrumbs {
+    order: 3;
+    flex: 1 1 100%;
+    overflow-x: auto;
+  }
 }
 
-.react-flow__edge.touched .react-flow__edge-path {
-  stroke: var(--accent);
-}
-
-.react-flow__edge-text {
-  font-size: 7px;
-  fill: var(--muted);
-}
-
-footer.meta {
-  border-top: 1px solid var(--line);
-  padding: 0.3rem 0.6rem;
-}
