@@ -1,0 +1,5 @@
+.lake/
+.generated/
+node_modules/
+dist/
+.pi/scratch/
