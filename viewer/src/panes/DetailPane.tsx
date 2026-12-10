@@ -1,21 +1,27 @@
 import { useMemo } from 'react'
-import type { DomainGraph } from '../types'
+import type { DeclNode, DomainGraph } from '../types'
+import { TONE, edgeSummary } from '../kinds'
 import { incident, type Collapsed, type ViewEdge } from '../view'
+import { FocusIcon } from './icons'
 
 interface Props {
   graph: DomainGraph
   collapsed: Collapsed
   selected: string | null
-  onSelect: (id: string | null) => void
+  focus: string | null
+  onSelect: (id: string) => void
+  onFocus: (id: string) => void
 }
 
 function EdgeList({
   title,
+  empty,
   edges,
   side,
   onSelect,
 }: {
   title: string
+  empty: string
   edges: ReadonlyArray<ViewEdge>
   side: 'target' | 'source'
   onSelect: (id: string) => void
@@ -23,21 +29,123 @@ function EdgeList({
   return (
     <section>
       <h3>
-        {title} ({edges.length})
+        {title} <span className="meta">{edges.length}</span>
       </h3>
-      <ul className="edges">
-        {edges.map((edge) => (
-          <li key={`${edge.source}->${edge.target}`}>
-            <button onClick={() => onSelect(edge[side])}>{edge[side]}</button>
-            <span className="meta">{edge.kinds.join(', ')}</span>
-          </li>
-        ))}
-      </ul>
+      {edges.length === 0 ? (
+        <p className="meta">{empty}</p>
+      ) : (
+        <ul className="edges">
+          {edges.map((edge) => (
+            <li key={`${edge.source}->${edge.target}`}>
+              <button type="button" onClick={() => onSelect(edge[side])}>
+                {edge[side]}
+              </button>
+              <span className="meta">{edgeSummary(edge.kinds)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
 
-export function DetailPane({ graph, collapsed, selected, onSelect }: Props) {
+/** What a reader sees before picking anything: the shape of the project. */
+function Overview({
+  graph,
+  collapsed,
+  onSelect,
+}: {
+  graph: DomainGraph
+  collapsed: Collapsed
+  onSelect: (id: string) => void
+}) {
+  const entry = useMemo(() => {
+    const index = new Map(graph.nodes.map((node) => [node.id, node]))
+    return [...collapsed.into.entries()]
+      .map(([id, from]) => ({ node: index.get(id) as DeclNode, count: from.size }))
+      .filter((candidate) => candidate.node !== undefined && !candidate.node.isInternal)
+      .sort((a, b) => b.count - a.count || (a.node.id < b.node.id ? -1 : 1))
+      .slice(0, 8)
+  }, [graph, collapsed])
+
+  const modules = useMemo(() => {
+    const counted = new Map<string, number>()
+    for (const node of graph.nodes) {
+      if (node.isInternal) continue
+      counted.set(node.module, (counted.get(node.module) ?? 0) + 1)
+    }
+    return [...counted.entries()].sort(([a], [b]) => (a < b ? -1 : 1))
+  }, [graph])
+
+  return (
+    <aside className="pane detail">
+      <header>
+        <h2>{graph.projectName}</h2>
+        <p className="meta">
+          Pick a declaration to read its Lean source, or double-click one in the graph to explore
+          from it.
+        </p>
+      </header>
+
+      <section>
+        <h3>Most depended on</h3>
+        <ul className="edges">
+          {entry.map(({ node, count }) => (
+            <li key={node.id}>
+              <button type="button" onClick={() => onSelect(node.id)}>
+                <span className="tag" data-tone={TONE[node.kind]}>
+                  {node.kind}
+                </span>{' '}
+                {node.id}
+              </button>
+              <span className="meta">{count} refs</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h3>Modules</h3>
+        <ul className="edges">
+          {modules.map(([module, count]) => (
+            <li key={module}>
+              <span>{module}</span>
+              <span className="meta">{count}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h3>Keyboard</h3>
+        <ul className="shortcuts">
+          <li>
+            <kbd>/</kbd> search
+          </li>
+          <li>
+            <kbd>⌘</kbd>
+            <kbd>K</kbd> jump to a declaration
+          </li>
+          <li>
+            <kbd>Alt</kbd>
+            <kbd>←</kbd> back
+          </li>
+          <li>
+            <kbd>F</kbd> explore from the selection
+          </li>
+          <li>
+            <kbd>G</kbd> module boxes
+          </li>
+          <li>
+            <kbd>Esc</kbd> clear the selection
+          </li>
+        </ul>
+      </section>
+    </aside>
+  )
+}
+
+export function DetailPane({ graph, collapsed, selected, focus, onSelect, onFocus }: Props) {
   const node = useMemo(
     () => graph.nodes.find((candidate) => candidate.id === selected) ?? null,
     [graph, selected],
@@ -48,17 +156,25 @@ export function DetailPane({ graph, collapsed, selected, onSelect }: Props) {
   )
 
   if (node === null || links === null) {
-    return (
-      <aside className="pane detail">
-        <p className="meta">Select a declaration to read its Lean source.</p>
-      </aside>
-    )
+    return <Overview graph={graph} collapsed={collapsed} onSelect={onSelect} />
   }
 
   return (
     <aside className="pane detail">
-      <header>
-        <span className={`tag ${node.kind}`}>{node.kind}</span>
+      <header className="detail-header">
+        <div className="detail-title">
+          <span className="tag" data-tone={TONE[node.kind]}>
+            {node.kind}
+          </span>
+          <button
+            type="button"
+            className={focus === node.id ? 'toggle active' : 'toggle'}
+            onClick={() => onFocus(node.id)}
+            title="Explore from this declaration (F)"
+          >
+            <FocusIcon /> explore from here
+          </button>
+        </div>
         <h2>{node.id}</h2>
         <p className="meta">{node.module}</p>
       </header>
@@ -71,7 +187,8 @@ export function DetailPane({ graph, collapsed, selected, onSelect }: Props) {
           <ul className="fields">
             {node.fields.map((field) => (
               <li key={field.name}>
-                <code>{field.name}</code> : <code>{field.type}</code>
+                <code className="field-name">{field.name}</code>
+                <code className="field-type">{field.type}</code>
               </li>
             ))}
           </ul>
@@ -105,8 +222,20 @@ export function DetailPane({ graph, collapsed, selected, onSelect }: Props) {
         )}
       </section>
 
-      <EdgeList title="Depends on" edges={links.dependencies} side="target" onSelect={onSelect} />
-      <EdgeList title="Referenced by" edges={links.dependents} side="source" onSelect={onSelect} />
+      <EdgeList
+        title="Depends on"
+        empty="Nothing in this project."
+        edges={links.dependencies}
+        side="target"
+        onSelect={onSelect}
+      />
+      <EdgeList
+        title="Referenced by"
+        empty="Nothing refers to it yet."
+        edges={links.dependents}
+        side="source"
+        onSelect={onSelect}
+      />
     </aside>
   )
 }
