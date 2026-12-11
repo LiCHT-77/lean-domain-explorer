@@ -111,6 +111,14 @@ export function collapse(graph: DomainGraph, options: ViewOptions): Collapsed {
   return { pairs, out, into }
 }
 
+export function kindsBetween(
+  collapsed: Collapsed,
+  source: string,
+  target: string,
+): ReadonlyArray<EdgeKind> {
+  return sortKinds(collapsed.pairs.get(`${source}${SEPARATOR}${target}`) ?? new Set())
+}
+
 export function incident(
   collapsed: Collapsed,
   id: string,
@@ -118,7 +126,7 @@ export function incident(
   const edgeFor = (source: string, target: string): ViewEdge => ({
     source,
     target,
-    kinds: sortKinds(collapsed.pairs.get(`${source}${SEPARATOR}${target}`) as Set<EdgeKind>),
+    kinds: kindsBetween(collapsed, source, target),
   })
   return {
     dependencies: [...(collapsed.out.get(id) ?? [])].sort().map((target) => edgeFor(id, target)),
