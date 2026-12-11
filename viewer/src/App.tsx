@@ -6,6 +6,8 @@ import { Explorer } from './panes/Explorer'
 import { GraphPane } from './panes/GraphPane'
 import { DetailPane } from './panes/DetailPane'
 import { Palette } from './panes/Palette'
+import { Help } from './panes/Help'
+import { openInEditor, useGraphUpdates, useSession } from './session'
 
 const GRAPH_PARAM = new URLSearchParams(location.search).get('graph')
 const GRAPH_URL = GRAPH_PARAM ?? 'graph.json'
@@ -47,8 +49,16 @@ export function App() {
   const [pushes, setPushes] = useState(0)
   const [pane, setPane] = useState<Pane>('graph')
   const [palette, setPalette] = useState(false)
+  const [help, setHelp] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [flash, setFlash] = useState<string | null>(null)
   const narrow = useNarrow()
+  const session = useSession()
+
+  const announce = useCallback((message: string) => {
+    setFlash(message)
+    window.setTimeout(() => setFlash(null), 2200)
+  }, [])
 
   useEffect(() => {
     fetch(GRAPH_URL)
@@ -64,6 +74,21 @@ export function App() {
       })
       .catch((cause: unknown) => setError(String(cause)))
   }, [])
+
+  /** The sources changed: take the new graph and keep the reader where they were. */
+  const refresh = useCallback(() => {
+    fetch(`${GRAPH_URL}?t=${String(Date.now())}`)
+      .then(async (response) => (await response.json()) as DomainGraph)
+      .then((loaded) => {
+        setGraph(loaded)
+        setExploration(fromQuery(location.search, loaded))
+        setTrail((previous) => previous.filter((id) => loaded.nodes.some((node) => node.id === id)))
+        announce(`${loaded.nodes.length} declarations re-extracted`)
+      })
+      .catch(() => announce('could not re-read the graph'))
+  }, [announce])
+
+  useGraphUpdates(session?.live === true, refresh)
 
   useEffect(() => {
     if (graph === null) return
@@ -147,7 +172,8 @@ export function App() {
         return
       }
       if (event.key === 'Escape') {
-        if (palette) setPalette(false)
+        if (help) setHelp(false)
+        else if (palette) setPalette(false)
         else select(null)
         return
       }
@@ -164,11 +190,19 @@ export function App() {
       } else if (event.key === 'g' || event.key === 'G') {
         if (exploration !== null)
           navigate({ ...exploration, grouped: !exploration.grouped }, trail)
+      } else if (event.key === '?') {
+        setHelp((open) => !open)
+      } else if (event.key === 'e' || event.key === 'E') {
+        const source = graph?.nodes.find((node) => node.id === exploration?.selected)?.source
+        if (source != null && session?.editor === true)
+          void openInEditor(source.path, source.lineStart).then((opened) =>
+            announce(opened ? `opened ${source.path}` : 'the editor did not open'),
+          )
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [exploration, focusOn, navigate, palette, select, trail])
+  }, [announce, exploration, focusOn, graph, help, navigate, palette, select, session, trail])
 
   if (error !== null) {
     return (
@@ -256,8 +290,17 @@ export function App() {
           focus={exploration.options.focus}
           onSelect={reveal}
           onFocus={focusOn}
+          onHelp={() => setHelp(true)}
+          canOpenInEditor={session?.editor === true}
+          onOpenInEditor={(path, line) =>
+            void openInEditor(path, line).then((opened) =>
+              announce(opened ? `opened ${path}:${String(line)}` : 'the editor did not open'),
+            )
+          }
         />
       )}
+      {flash !== null && <div className="flash">{flash}</div>}
+      {help && <Help onClose={() => setHelp(false)} />}
       {palette && (
         <Palette
           graph={graph}

@@ -11,6 +11,9 @@ interface Props {
   focus: string | null
   onSelect: (id: string) => void
   onFocus: (id: string) => void
+  onHelp: () => void
+  canOpenInEditor: boolean
+  onOpenInEditor: (path: string, line: number) => void
 }
 
 function EdgeList({
@@ -54,10 +57,12 @@ function Overview({
   graph,
   collapsed,
   onSelect,
+  onHelp,
 }: {
   graph: DomainGraph
   collapsed: Collapsed
   onSelect: (id: string) => void
+  onHelp: () => void
 }) {
   const entry = useMemo(() => {
     const index = new Map(graph.nodes.map((node) => [node.id, node]))
@@ -120,32 +125,38 @@ function Overview({
         <h3>Keyboard</h3>
         <ul className="shortcuts">
           <li>
-            <kbd>/</kbd> search
+            <kbd>/</kbd> <span className="meta">search</span>
           </li>
           <li>
-            <kbd>⌘</kbd>
-            <kbd>K</kbd> jump to a declaration
+            <span>
+              <kbd>⌘</kbd>
+              <kbd>K</kbd>
+            </span>{' '}
+            <span className="meta">jump to a declaration</span>
           </li>
           <li>
-            <kbd>Alt</kbd>
-            <kbd>←</kbd> back
-          </li>
-          <li>
-            <kbd>F</kbd> explore from the selection
-          </li>
-          <li>
-            <kbd>G</kbd> module boxes
-          </li>
-          <li>
-            <kbd>Esc</kbd> clear the selection
+            <kbd>F</kbd> <span className="meta">explore from the selection</span>
           </li>
         </ul>
+        <button type="button" className="link-button" onClick={onHelp}>
+          every shortcut and the matching command
+        </button>
       </section>
     </aside>
   )
 }
 
-export function DetailPane({ graph, collapsed, selected, focus, onSelect, onFocus }: Props) {
+export function DetailPane({
+  graph,
+  collapsed,
+  selected,
+  focus,
+  onSelect,
+  onFocus,
+  onHelp,
+  canOpenInEditor,
+  onOpenInEditor,
+}: Props) {
   const node = useMemo(
     () => graph.nodes.find((candidate) => candidate.id === selected) ?? null,
     [graph, selected],
@@ -156,7 +167,7 @@ export function DetailPane({ graph, collapsed, selected, focus, onSelect, onFocu
   )
 
   if (node === null || links === null) {
-    return <Overview graph={graph} collapsed={collapsed} onSelect={onSelect} />
+    return <Overview graph={graph} collapsed={collapsed} onSelect={onSelect} onHelp={onHelp} />
   }
 
   return (
@@ -214,8 +225,25 @@ export function DetailPane({ graph, collapsed, selected, focus, onSelect, onFocu
           <p className="meta">Lean records no source range for this declaration.</p>
         ) : (
           <>
-            <p className="meta">
-              {node.source.path}:{node.source.lineStart}–{node.source.lineEnd}
+            <p className="source-where">
+              <span className="meta">
+                {node.source.path}:{node.source.lineStart}–{node.source.lineEnd}
+              </span>
+              {canOpenInEditor && (
+                <button
+                  type="button"
+                  className="toggle"
+                  title="Open this declaration in your editor (E)"
+                  onClick={() =>
+                    onOpenInEditor(
+                      (node.source as { path: string }).path,
+                      (node.source as { lineStart: number }).lineStart,
+                    )
+                  }
+                >
+                  open in editor
+                </button>
+              )}
             </p>
             <pre className="source">{node.source.text}</pre>
           </>

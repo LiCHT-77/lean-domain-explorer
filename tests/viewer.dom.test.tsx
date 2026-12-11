@@ -9,8 +9,13 @@ import { graphPath } from './graph'
 const graphJson = readFileSync(graphPath, 'utf8')
 
 let viewportWidth = 1400
+/** What the local `ldx dev` server answers, when the test is pretending to be one. */
+let session: { editor: boolean; live: boolean; project: string } | null = null
+let served = graphJson
+const asked: Array<string> = []
 
 beforeAll(() => {
+  (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   globalThis.matchMedia = ((query: string) => ({
     media: query,
     matches: viewportWidth <= Number(/max-width:\s*(\d+)px/.exec(query)?.[1] ?? 0),
@@ -25,12 +30,19 @@ beforeAll(() => {
   globalThis.DOMMatrixReadOnly = class {
     m22 = 1
   } as unknown as typeof globalThis.DOMMatrixReadOnly
-  globalThis.fetch = (async (url: string) => ({
-    ok: String(url).endsWith('graph.json'),
-    status: 200,
-    statusText: 'OK',
-    json: async () => JSON.parse(graphJson),
-  })) as unknown as typeof globalThis.fetch
+  globalThis.fetch = (async (url: string) => {
+    const path = String(url)
+    asked.push(path)
+    if (path.startsWith('/__ldx/info'))
+      return { ok: session !== null, status: session === null ? 404 : 200, json: async () => session }
+    if (path.startsWith('/__ldx/open')) return { ok: true, status: 200, json: async () => ({}) }
+    return {
+      ok: path.includes('graph.json'),
+      status: 200,
+      statusText: 'OK',
+      json: async () => JSON.parse(served),
+    }
+  }) as unknown as typeof globalThis.fetch
 })
 
 async function render() {
@@ -65,6 +77,9 @@ function declaration(container: HTMLElement, id: string): HTMLElement {
 describe('viewer', () => {
   beforeEach(() => {
     viewportWidth = 1400
+    session = null
+    served = graphJson
+    asked.length = 0
     history.replaceState(null, '', '/')
     document.body.replaceChildren()
   })
@@ -261,5 +276,108 @@ describe('viewer on a phone', () => {
     expect(
       [...container.querySelectorAll('.react-flow__node')].map((node) => node.textContent).join(' '),
     ).toContain('Stock')
+  })
+})
+
+describe('viewer against ldx dev', () => {
+  const listeners = new Map<string, () => void>()
+
+  beforeEach(() => {
+    viewportWidth = 1400
+    session = { editor: true, live: true, project: 'fixtures' }
+    served = graphJson
+    asked.length = 0
+    listeners.clear()
+    history.replaceState(null, '', '/')
+    document.body.replaceChildren()
+    globalThis.EventSource = class {
+      constructor(readonly url: string) {}
+      addEventListener(name: string, handler: () => void) {
+        listeners.set(name, handler)
+      }
+      close() {
+        listeners.clear()
+      }
+    } as unknown as typeof globalThis.EventSource
+  })
+
+  it('offers to open the selection in the editor, at the line Lean recorded', async () => {
+    history.replaceState(null, '', '/?sel=Fixture.Stock')
+    const container = await render()
+    const button = container.querySelector<HTMLButtonElement>('.source-where button')
+    expect(button?.textContent).toBe('open in editor')
+    await act(async () => {
+      button!.click()
+    })
+    expect(asked).toContain('/__ldx/open?path=Fixture%2FInventory.lean&line=5')
+    expect(document.querySelector('.flash')?.textContent).toBe('opened Fixture/Inventory.lean:5')
+  })
+
+  it('opens the selection on E as well', async () => {
+    history.replaceState(null, '', '/?sel=Fixture.Order')
+    await render()
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }))
+    })
+    expect(asked).toContain('/__ldx/open?path=Fixture%2FOrder.lean&line=21')
+  })
+
+  it('hides the editor button when no editor is configured', async () => {
+    session = { editor: false, live: false, project: 'fixtures' }
+    history.replaceState(null, '', '/?sel=Fixture.Stock')
+    const container = await render()
+    expect(container.querySelector('.source-where button')).toBeNull()
+  })
+
+  it('takes a re-extracted graph without losing the view', async () => {
+    history.replaceState(null, '', '/?focus=Fixture.Stock&sel=Fixture.Stock&depth=1')
+    const container = await render()
+    expect(drawn(container)).toEqual(['Fixture.Quantity', 'Fixture.SkuId', 'Fixture.Stock'])
+
+    const next = JSON.parse(graphJson) as {
+      nodes: Array<Record<string, unknown>>
+      edges: Array<Record<string, unknown>>
+    }
+    const template = next.nodes.find((node) => node['id'] === 'Fixture.SkuId') as Record<string, unknown>
+    next.nodes.push({ ...template, id: 'Fixture.Warehouse', name: 'Warehouse' })
+    next.edges.push({
+      source: 'Fixture.Stock',
+      target: 'Fixture.Warehouse',
+      kind: 'type_dependency',
+    })
+    served = JSON.stringify(next)
+
+    await act(async () => {
+      listeners.get('graph')!()
+    })
+    expect(drawn(container)).toEqual([
+      'Fixture.Quantity',
+      'Fixture.SkuId',
+      'Fixture.Stock',
+      'Fixture.Warehouse',
+    ])
+    expect(document.querySelector('.flash')?.textContent).toContain('re-extracted')
+    expect(location.search).toBe('?focus=Fixture.Stock&sel=Fixture.Stock&depth=1')
+    expect(container.querySelector('.detail-header h2')?.textContent).toBe('Fixture.Stock')
+  })
+
+  it('does not listen for updates when the server is not watching', async () => {
+    session = { editor: true, live: false, project: 'fixtures' }
+    await render()
+    expect(listeners.size).toBe(0)
+  })
+
+  it('lists every shortcut and the command that matches it behind ?', async () => {
+    await render()
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))
+    })
+    const help = document.querySelector('.palette.help')
+    expect(help?.textContent).toContain('jump to a declaration')
+    expect(help?.textContent).toContain('ldx report --write')
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+    expect(document.querySelector('.palette.help')).toBeNull()
   })
 })

@@ -839,3 +839,58 @@ kbd {
   }
 }
 
+
+/* The dev server's own affordances: what changed, and where the source is. */
+
+.flash {
+  position: fixed;
+  bottom: 1.1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 0.8rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.source-where {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.4rem;
+}
+.source-where .toggle {
+  margin-left: auto;
+}
+
+.palette.help {
+  padding: 0.4rem 1rem 1rem;
+  overflow: auto;
+}
+.palette.help header {
+  padding-top: 0.6rem;
+}
+.palette.help h2 {
+  margin: 0.4rem 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.palette.help .shortcuts li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.18rem 0;
+}
+.palette.help .shortcuts .meta {
+  margin-left: auto;
+}
+.palette.help code {
+  font-size: 0.8rem;
+  color: var(--accent);
+}
