@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { DECL_KINDS, DOMAIN_EDGE_KINDS, EDGE_KINDS } from '../viewer/src/types'
+import { DECL_KINDS, DOMAIN_EDGE_KINDS, EDGE_KINDS } from '../core/types'
 import {
   buildView,
   collapse,
   domainViewOptions,
   incident,
   searchNodes,
-} from '../viewer/src/view'
+} from '../core/view'
 import { loadGraph } from './graph'
 
 const graph = loadGraph()

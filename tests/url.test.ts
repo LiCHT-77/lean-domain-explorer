@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromQuery, initialExploration, toQuery } from '../viewer/src/url'
+import { fromQuery, initialExploration, toQuery } from '../core/url'
 import { loadGraph } from './graph'
 
 const graph = loadGraph()

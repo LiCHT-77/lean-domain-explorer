@@ -25,6 +25,21 @@ export const TONE_LABELS: Record<Tone, string> = {
   generated: 'generated',
 }
 
+/** How Lean itself spells each kind, so a report reads as Lean source. */
+export const LEAN_KEYWORD: Record<DeclKind, string> = {
+  structure: 'structure',
+  inductive: 'inductive',
+  definition: 'def',
+  abbreviation: 'abbrev',
+  predicate: 'def',
+  theorem: 'theorem',
+  axiom: 'axiom',
+  constructor: 'constructor',
+  recursor: 'recursor',
+  opaque: 'opaque',
+  quotient: 'quotient',
+}
+
 export const EDGE_TONE: Record<EdgeKind, Tone> = {
   type_dependency: 'type',
   field_type: 'type',

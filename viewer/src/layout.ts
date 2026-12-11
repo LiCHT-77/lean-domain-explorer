@@ -1,6 +1,6 @@
 import dagre from '@dagrejs/dagre'
-import type { DeclNode } from './types'
-import type { View, ViewEdge } from './view'
+import type { DeclNode } from '../../core/types'
+import type { View, ViewEdge } from '../../core/view'
 
 const NODE_HEIGHT = 56
 const NODE_MIN_WIDTH = 150

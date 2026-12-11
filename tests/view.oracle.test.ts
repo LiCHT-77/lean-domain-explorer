@@ -3,7 +3,7 @@
  * declarations `isVisible` shows, the declarations and edges `buildView`
  * returns, the declaration a hidden one stands for, which `resolveVisible`
  * decides, and the direct dependencies `incident` lists for the detail pane.
- * It owns `viewer/src/view.ts#isVisible`, `#buildView`, `#resolveVisible` and
+ * It owns `core/view.ts#isVisible`, `#buildView`, `#resolveVisible` and
  * `#incident`.
  *
  * buildView(graph, { focus: null, … })        // → every declaration the filters allow
@@ -80,7 +80,7 @@ import {
   type DeclNode,
   type DomainGraph,
   type EdgeKind,
-} from '../viewer/src/types'
+} from '../core/types'
 import {
   buildView,
   collapse,
@@ -90,7 +90,7 @@ import {
   resolveVisible,
   type Direction,
   type ViewOptions,
-} from '../viewer/src/view'
+} from '../core/view'
 
 const NAMESPACES = ['N0', 'N1', 'N2', 'N3'] as const
 const DIRECTIONS: ReadonlyArray<Direction> = ['downstream', 'upstream', 'both']
@@ -626,7 +626,7 @@ oracleProperty<History, Expected, Plan>({
     limits:
       'Says nothing about the drawn edges beyond the declarations they connect, nor about the layout.',
   },
-  owns: ['viewer/src/view.ts#buildView'],
+  owns: ['core/view.ts#buildView'],
   check: (_plan, observations, expected): Verdict =>
     differs(
       'view.nodes',
@@ -666,7 +666,7 @@ oracleProperty<History, Expected, Plan>({
       'Lean Domain Explorer 実装指示書 §7.2 (エッジ種別による絞り込み, 選択ノードに関連するエッジの強調), §7.3 (Domain View は証明本体の依存関係を非表示とする), §6.6 (構造体のフィールドやコンストラクタは親ノードに集約する).',
     limits: 'Says nothing about which declarations are shown, nor about how an edge is drawn.',
   },
-  owns: ['viewer/src/view.ts#buildView'],
+  owns: ['core/view.ts#buildView'],
   check: (_plan, observations, expected): Verdict =>
     differs(
       'view.edges',
@@ -710,7 +710,7 @@ oracleProperty<History, Expected, Plan>({
     limits:
       'The parent chains form a forest, which is what the extractor produces; a cyclic chain is not generated and no law decides it.',
   },
-  owns: ['viewer/src/view.ts#resolveVisible'],
+  owns: ['core/view.ts#resolveVisible'],
   check: (_plan, observations, expected): Verdict =>
     differs(
       'resolution',
@@ -740,7 +740,7 @@ oracleProperty<History, Expected, Plan>({
       'Lean Domain Explorer 実装指示書 §6.6 (デフォルトでは非表示にし、必要に応じて表示できるようにする) and §7.2 (名前空間による絞り込み, 宣言種別による絞り込み).',
     limits: 'Says nothing about the order the viewer lists the shown declarations in.',
   },
-  owns: ['viewer/src/view.ts#isVisible'],
+  owns: ['core/view.ts#isVisible'],
   check: (_plan, observations, expected): Verdict =>
     differs(
       'visibility',
@@ -769,7 +769,7 @@ oracleProperty<History, Expected, Plan>({
     authority: 'Lean Domain Explorer 実装指示書 §7.4 (直接依存する宣言, この宣言を参照する宣言).',
     limits: 'Says nothing about what the graph pane draws for the same declaration.',
   },
-  owns: ['viewer/src/view.ts#incident'],
+  owns: ['core/view.ts#incident'],
   check: (_plan, observations, expected): Verdict =>
     differs(
       'incident',

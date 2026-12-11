@@ -157,17 +157,17 @@ describe('extracted graph', () => {
     }
   })
 
-  it('produces the same bytes from the same sources', () => {
+  it('produces the same bytes from the same sources, through the shipped command', () => {
+    execFileSync('node', ['scripts/build-cli.mjs'], { cwd: repoRoot, stdio: 'pipe' })
     const run = (output: string) =>
-      execFileSync(
-        'lake',
-        ['exe', 'ldx', '--root', 'Fixture', '--pretty', '--output', output],
-        { cwd: resolve(repoRoot, 'fixtures'), encoding: 'utf8' },
-      )
-    const first = resolve(repoRoot, '.generated/determinism-a.json')
-    const second = resolve(repoRoot, '.generated/determinism-b.json')
+      execFileSync('node', ['bin/ldx.mjs', 'extract', '--out', output], {
+        cwd: repoRoot,
+        encoding: 'utf8',
+      })
+    const first = resolve(repoRoot, '.ldx/determinism-a.json')
+    const second = resolve(repoRoot, '.ldx/determinism-b.json')
     run(first)
     run(second)
     expect(readFileSync(second, 'utf8')).toBe(readFileSync(first, 'utf8'))
-  }, 120_000)
+  }, 300_000)
 })

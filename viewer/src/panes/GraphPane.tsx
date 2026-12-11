@@ -12,10 +12,10 @@ import {
   type Node,
 } from '@xyflow/react'
 import { layout, type Box } from '../layout'
-import { EDGE_TONE, TONE, TONE_LABELS, edgeSummary, type Tone } from '../kinds'
-import type { DeclNode } from '../types'
-import type { View, ViewOptions } from '../view'
-import type { Exploration } from '../url'
+import { EDGE_TONE, TONE, TONE_LABELS, edgeSummary, type Tone } from '../../../core/kinds'
+import type { DeclNode } from '../../../core/types'
+import type { View, ViewOptions } from '../../../core/view'
+import type { Exploration } from '../../../core/url'
 import { DeclarationNode, ModuleNode } from './DeclarationNode'
 
 interface Props {
