@@ -14,9 +14,9 @@ npm run typecheck
 npx vitest run
 
 gaps="$(mktemp)"
-npx oracle-gaps --package . --source viewer/src/view.ts | tee "$gaps"
+npx oracle-gaps --package . --source core/view.ts | tee "$gaps"
 grep -q 'oracle-gaps: done completed, 0 gaps' "$gaps" || {
-  echo "the oracle leaves gaps in viewer/src/view.ts" >&2
+  echo "the oracle leaves gaps in core/view.ts" >&2
   exit 1
 }
 

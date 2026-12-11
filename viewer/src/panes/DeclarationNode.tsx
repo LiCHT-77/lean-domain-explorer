@@ -1,6 +1,6 @@
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react'
-import type { DeclNode } from '../types'
-import { TONE } from '../kinds'
+import type { DeclNode } from '../../../core/types'
+import { TONE } from '../../../core/kinds'
 import { FocusIcon } from './icons'
 
 export type DeclarationNodeData = {

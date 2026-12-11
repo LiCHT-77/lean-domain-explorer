@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { DomainGraph } from '../types'
-import { TONE } from '../kinds'
-import { searchNodes, type ViewOptions } from '../view'
+import type { DomainGraph } from '../../../core/types'
+import { TONE } from '../../../core/kinds'
+import { searchNodes, type ViewOptions } from '../../../core/view'
 
 interface Props {
   graph: DomainGraph

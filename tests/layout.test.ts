@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { layout, type Box } from '../viewer/src/layout'
-import { buildView, domainViewOptions } from '../viewer/src/view'
+import { buildView, domainViewOptions } from '../core/view'
 import { loadGraph } from './graph'
 
 const graph = loadGraph()

@@ -7,9 +7,9 @@ import {
   type DeclNode,
   type DomainGraph,
   type EdgeKind,
-} from '../types'
-import { EDGE_LABELS, TONE } from '../kinds'
-import { searchNodes, type ViewMode, type ViewOptions } from '../view'
+} from '../../../core/types'
+import { EDGE_LABELS, TONE } from '../../../core/kinds'
+import { searchNodes, type ViewMode, type ViewOptions } from '../../../core/view'
 
 interface Props {
   graph: DomainGraph

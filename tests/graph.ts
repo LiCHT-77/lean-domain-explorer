@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { DomainGraph } from '../viewer/src/types'
+import type { DomainGraph } from '../core/types'
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const graphPath = resolve(repoRoot, '.generated/graph.json')

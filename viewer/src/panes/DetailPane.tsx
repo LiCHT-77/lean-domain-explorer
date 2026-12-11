@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import type { DeclNode, DomainGraph } from '../types'
-import { TONE, edgeSummary } from '../kinds'
-import { incident, type Collapsed, type ViewEdge } from '../view'
+import type { DeclNode, DomainGraph } from '../../../core/types'
+import { TONE, edgeSummary } from '../../../core/kinds'
+import { incident, type Collapsed, type ViewEdge } from '../../../core/view'
 import { FocusIcon } from './icons'
 
 interface Props {
