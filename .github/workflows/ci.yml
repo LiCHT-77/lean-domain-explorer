@@ -1,0 +1,33 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Building the fixture project builds the extractor with it: the fixtures
+      # require it by path.
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: fixtures
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run check
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: graph
+          path: .ldx/graph.json
