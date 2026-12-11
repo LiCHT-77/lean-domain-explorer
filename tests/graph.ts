@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import type { DeclNode, DepEdge, DomainGraph } from '../core/types'
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const graphPath = resolve(repoRoot, '.generated/graph.json')
+export const graphPath = resolve(repoRoot, '.ldx/graph.json')
 
 export function loadGraph(): DomainGraph {
   try {

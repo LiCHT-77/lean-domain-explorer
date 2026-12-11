@@ -8,7 +8,7 @@ import { DetailPane } from './panes/DetailPane'
 import { Palette } from './panes/Palette'
 
 const GRAPH_PARAM = new URLSearchParams(location.search).get('graph')
-const GRAPH_URL = GRAPH_PARAM ?? '/graph.json'
+const GRAPH_URL = GRAPH_PARAM ?? 'graph.json'
 
 /** Below this width the three panes do not fit side by side. */
 const NARROW = '(max-width: 900px)'
@@ -176,7 +176,7 @@ export function App() {
         <h1>Lean Domain Explorer</h1>
         <p className="error">{error}</p>
         <p>
-          Generate the graph first: <code>npm run extract</code>
+          Extract the graph first: <code>ldx extract</code>
         </p>
       </main>
     )

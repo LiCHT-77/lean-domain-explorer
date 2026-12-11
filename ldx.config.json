@@ -1,0 +1,37 @@
+{
+  "project": "fixtures",
+  "rootModule": "Fixture",
+  "extractor": "extractor",
+  "graph": ".ldx/graph.json",
+  "report": "fixtures/domain-surface.md",
+  "rules": [
+    {
+      "name": "no-axioms",
+      "type": "forbidden-declaration",
+      "severity": "warn",
+      "comment": "An axiom is an assumption nothing checks any more.",
+      "where": { "kind": ["axiom"] }
+    },
+    {
+      "name": "no-module-cycles",
+      "type": "forbidden-cycle",
+      "scope": "module"
+    },
+    {
+      "name": "payment-does-not-reach-inventory",
+      "type": "forbidden-dependency",
+      "comment": "Paying for an order must not move stock.",
+      "from": { "module": "^Fixture\\.Payment$" },
+      "to": { "module": "^Fixture\\.Inventory$" }
+    },
+    {
+      "name": "types-have-laws",
+      "type": "required-dependent",
+      "severity": "warn",
+      "comment": "A type nothing is proven about is a type the model does not constrain.",
+      "from": { "kind": ["structure", "inductive"] },
+      "to": { "kind": ["theorem"] },
+      "transitive": true
+    }
+  ]
+}

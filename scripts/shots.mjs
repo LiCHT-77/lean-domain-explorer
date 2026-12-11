@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { mkdirSync } from 'node:fs'
 
-const out = '.generated/shots'
+const out = '.ldx/shots'
 mkdirSync(out, { recursive: true })
 
 const server = await createServer({ configFile: 'vite.config.ts', server: { port: 5178 } })
