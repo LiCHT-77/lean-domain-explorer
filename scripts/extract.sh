@@ -35,6 +35,18 @@ esac
 mkdir -p "$root/.generated"
 printf '%s\n%s\n' "$project" "$module" > "$target"
 
+# ldx reads .olean files, so it has to be built by the same Lean the project is built with.
+toolchain="$(cat "$project/lean-toolchain" 2> /dev/null || true)"
+toolchain="${toolchain//\//--}"
+toolchain="${toolchain//:/---}"
+for home in ${ELAN_HOME:+"$ELAN_HOME"} "$project/.elan" "$project/../.elan" "$HOME/.elan"; do
+  if [ -x "$home/toolchains/$toolchain/bin/lake" ]; then
+    PATH="$home/toolchains/$toolchain/bin:$PATH"
+    echo "building with $toolchain from $home"
+    break
+  fi
+done
+
 lake --dir="$root/extractor" build ldx
 cd "$project"
 lake build "$module"
