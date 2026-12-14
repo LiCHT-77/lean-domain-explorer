@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "scripts/explore.sh",
     "extract": "scripts/extract.sh",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
