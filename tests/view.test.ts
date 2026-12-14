@@ -1,26 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { DECL_KINDS, DOMAIN_EDGE_KINDS, EDGE_KINDS } from '../viewer/src/types'
+import { DECL_KINDS } from '../viewer/src/types'
 import {
+  LENSES,
   buildView,
   collapse,
-  domainViewOptions,
   incident,
+  lensFilters,
+  lensOf,
+  openingOptions,
   searchNodes,
+  type LensName,
 } from '../viewer/src/view'
 import { loadGraph } from './graph'
 
 const graph = loadGraph()
-const domain = domainViewOptions(graph)
+const domain = openingOptions(graph)
+
+const through = (name: LensName) => {
+  const view = buildView(graph, { ...domain, ...lensFilters(name), focus: null })
+  return {
+    nodes: view.nodes.map((node) => node.id),
+    edges: view.edges.map((edge) => `${edge.source} -> ${edge.target}`),
+  }
+}
 
 describe('the view the viewer opens with', () => {
   it('starts in the domain view, two hops downstream', () => {
     expect(domain).toEqual({
-      mode: 'domain',
       focus: null,
       depth: 2,
       direction: 'downstream',
       kinds: new Set(DECL_KINDS),
-      edgeKinds: new Set(DOMAIN_EDGE_KINDS),
+      edgeKinds: new Set(LENSES.domain.edgeKinds),
       namespaces: new Set(graph.nodes.map((node) => node.namespace)),
       showInternal: false,
       showExternal: false,
@@ -110,13 +121,84 @@ describe('domain view', () => {
   })
 })
 
+describe('a lens, which is the question the reader is asking', () => {
+  it('answers how the entities relate, and leaves out what the domain does', () => {
+    expect(through('structure')).toEqual({
+      nodes: [
+        'Fixture.Order',
+        'Fixture.OrderId',
+        'Fixture.OrderLine',
+        'Fixture.OrderStatus',
+        'Fixture.Payment',
+        'Fixture.Quantity',
+        'Fixture.Reservation',
+        'Fixture.SkuId',
+        'Fixture.Stock',
+      ],
+      edges: [
+        'Fixture.Order -> Fixture.OrderId',
+        'Fixture.Order -> Fixture.OrderLine',
+        'Fixture.Order -> Fixture.OrderStatus',
+        'Fixture.OrderLine -> Fixture.Quantity',
+        'Fixture.OrderLine -> Fixture.SkuId',
+        'Fixture.Payment -> Fixture.OrderId',
+        'Fixture.Reservation -> Fixture.OrderId',
+        'Fixture.Reservation -> Fixture.Quantity',
+        'Fixture.Reservation -> Fixture.SkuId',
+        'Fixture.Stock -> Fixture.Quantity',
+        'Fixture.Stock -> Fixture.SkuId',
+      ],
+    })
+  })
+
+  it('answers what operates on what, and leaves out the entities', () => {
+    const behaviour = through('behaviour')
+    expect(behaviour.nodes).not.toContain('Fixture.Stock')
+    expect(behaviour.edges).toEqual([
+      'Fixture.Order.isCancellable -> Fixture.OrderStatus.canTransition',
+      'Fixture.Order.pay -> Fixture.Order.transition',
+      'Fixture.Order.transition -> Fixture.OrderStatus.canTransition',
+      'Fixture.Stock.release -> Fixture.Quantity.sub',
+      'Fixture.Stock.reserve -> Fixture.Quantity.add',
+      'Fixture.Stock.reserve -> Fixture.Stock.available',
+    ])
+  })
+
+  it('answers what the domain guarantees, from every claim including an axiom', () => {
+    expect(through('rules').edges).toEqual([
+      'Fixture.available_le_total -> Fixture.Stock',
+      'Fixture.available_le_total -> Fixture.Stock.available',
+      'Fixture.available_le_total -> Fixture.Stock.totalUnits',
+      'Fixture.cancelled_is_terminal -> Fixture.OrderStatus',
+      'Fixture.cancelled_is_terminal -> Fixture.OrderStatus.canTransition',
+      'Fixture.pay_preserves_lines -> Fixture.Order',
+      'Fixture.pay_preserves_lines -> Fixture.Order.pay',
+      'Fixture.pay_preserves_lines -> Fixture.OrderLine',
+      'Fixture.pay_preserves_lines -> Fixture.Payment',
+      'Fixture.release_preserves_on_hand -> Fixture.Quantity',
+      'Fixture.release_preserves_on_hand -> Fixture.Stock',
+      'Fixture.release_preserves_on_hand -> Fixture.Stock.release',
+      'Fixture.reserve_preserves_on_hand -> Fixture.Quantity',
+      'Fixture.reserve_preserves_on_hand -> Fixture.Stock',
+      'Fixture.reserve_preserves_on_hand -> Fixture.Stock.reserve',
+      'Fixture.stockLedgerIsConsistent -> Fixture.Quantity',
+      'Fixture.stockLedgerIsConsistent -> Fixture.Stock',
+      'Fixture.transition_respects_rules -> Fixture.Order',
+      'Fixture.transition_respects_rules -> Fixture.Order.transition',
+      'Fixture.transition_respects_rules -> Fixture.OrderStatus',
+      'Fixture.transition_respects_rules -> Fixture.OrderStatus.canTransition',
+    ])
+  })
+
+  it('names the lens a set of filters answers, and nothing once they are edited', () => {
+    expect(lensOf(domain)).toBe('domain')
+    expect(lensOf({ ...domain, ...lensFilters('structure') })).toBe('structure')
+    expect(lensOf({ ...domain, showInternal: true })).toBeNull()
+  })
+})
+
 describe('dependency view', () => {
-  const dependency = {
-    ...domain,
-    mode: 'dependency' as const,
-    edgeKinds: new Set(EDGE_KINDS),
-    showInternal: true,
-  }
+  const dependency = { ...domain, ...lensFilters('everything') }
 
   it('shows the generated declarations and the proof dependencies', () => {
     const view = buildView(graph, { ...dependency, focus: null })

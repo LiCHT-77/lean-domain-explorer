@@ -49,18 +49,18 @@ def Snapshot.span? (snap : Snapshot) (rel : String) (lineStart lineEnd : Nat) : 
   let text := "\n".intercalate (List.range (stop + 1 - lineStart) |>.map fun i => ls[lineStart - 1 + i]!)
   some { path := rel, lineStart, lineEnd := stop, text }
 
-/-- A `def` whose result type is `Prop` states a proposition about the domain. -/
-def resultIsProp (type : Expr) : MetaM Bool :=
+/-- The sort a declaration lands in: `Prop` states a proposition, any other sort names a type. -/
+def resultSort (type : Expr) : MetaM (Option Level) :=
   forallTelescopeReducing type fun _ body =>
-    return body.isSort && body.sortLevel!.isZero
+    return if body.isSort then some body.sortLevel! else none
 
 def classify (ci : ConstantInfo) : MetaM DeclKind := do
   match ci with
   | .inductInfo _ => return if isStructure (← getEnv) ci.name then .struct else .induct
   | .defnInfo di =>
-    if di.hints.isAbbrev then return .abbrev
-    else if ← resultIsProp di.type then return .predicate
-    else return .defn
+    match ← resultSort di.type with
+    | some level => return if level.isZero then .predicate else .typeAbbrev
+    | none => return if di.hints.isAbbrev then .abbrev else .defn
   | .thmInfo _ => return .thm
   | .axiomInfo _ => return .ax
   | .ctorInfo _ => return .ctor
@@ -270,7 +270,7 @@ def buildGraph (scope : Scope) (projectName : String) (snap : Snapshot) : MetaM 
     nodes := nodes.push (← nodeOf snap m ci none { isInternal := false, parent := none } true)
 
   return {
-    schemaVersion := 1
+    schemaVersion := 2
     leanVersion := Lean.versionString
     projectName := projectName
     rootModule := scope.rootModule.toString

@@ -12,6 +12,7 @@ inductive DeclKind where
   | induct
   | defn
   | abbrev
+  | typeAbbrev
   | predicate
   | thm
   | ax
@@ -26,6 +27,7 @@ def DeclKind.toString : DeclKind → String
   | .induct => "inductive"
   | .defn => "definition"
   | .abbrev => "abbreviation"
+  | .typeAbbrev => "type"
   | .predicate => "predicate"
   | .thm => "theorem"
   | .ax => "axiom"
@@ -63,7 +65,7 @@ def EdgeKind.toString : EdgeKind → String
 /-- The declaration kind and the dependency site together decide the edge kind. -/
 def edgeKindOf (kind : DeclKind) (site : Site) : EdgeKind :=
   match site, kind with
-  | .type, .thm => .statementDependency
+  | .type, .thm | .type, .ax => .statementDependency
   | .value, .thm => .proofDependency
   | .type, _ => .typeDependency
   | .value, _ => .valueDependency

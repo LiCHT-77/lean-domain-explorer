@@ -182,6 +182,46 @@ describe('viewer', () => {
     expect(location.search).toBe('?group=off')
   })
 
+  it('draws what the chosen lens answers, and says which question that is', async () => {
+    const container = await render()
+    const tab = (label: string) =>
+      [...container.querySelectorAll<HTMLButtonElement>('.explorer .modes button')].find(
+        (button) => button.textContent === label,
+      )!
+
+    await act(async () => {
+      tab('Structure').click()
+    })
+    expect(location.search).toBe('?lens=structure')
+    expect(container.querySelector('.lens-question')?.textContent).toBe(
+      'How the entities relate: which type is built out of which.',
+    )
+    expect(drawn(container)).toEqual([
+      'Fixture.Order',
+      'Fixture.OrderId',
+      'Fixture.OrderLine',
+      'Fixture.OrderStatus',
+      'Fixture.Payment',
+      'Fixture.Quantity',
+      'Fixture.Reservation',
+      'Fixture.SkuId',
+      'Fixture.Stock',
+    ])
+
+    await act(async () => {
+      tab('Behaviour').click()
+    })
+    expect(location.search).toBe('?lens=behaviour')
+    expect(drawn(container)).not.toContain('Fixture.Stock')
+    expect(drawn(container)).toContain('Fixture.Stock.reserve')
+
+    await act(async () => {
+      tab('Domain').click()
+    })
+    expect(location.search).toBe('')
+    expect(drawn(container)).toContain('Fixture.Stock')
+  })
+
   it('shows what the project is made of before anything is picked', async () => {
     const container = await render()
     const detail = () => container.querySelector('.detail') as HTMLElement

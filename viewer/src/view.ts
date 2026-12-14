@@ -1,6 +1,5 @@
 import {
   DECL_KINDS,
-  DOMAIN_EDGE_KINDS,
   EDGE_KINDS,
   type DeclKind,
   type DeclNode,
@@ -8,11 +7,9 @@ import {
   type EdgeKind,
 } from './types'
 
-export type ViewMode = 'domain' | 'dependency'
 export type Direction = 'downstream' | 'upstream' | 'both'
 
 export interface ViewOptions {
-  mode: ViewMode
   /** The declaration the view is explored from; the whole project when null. */
   focus: string | null
   /** Hops from the focus; `Infinity` for the whole reachable set. */
@@ -45,16 +42,98 @@ export interface Collapsed {
 
 const SEPARATOR = '\u0000'
 
-export function domainViewOptions(graph: DomainGraph): ViewOptions {
+/** The question a reader opens the graph with. */
+export type LensName = 'domain' | 'structure' | 'behaviour' | 'rules' | 'everything'
+
+/** What answers one question: the declarations worth drawing and the dependencies between them. */
+export interface Lens {
+  label: string
+  question: string
+  kinds: ReadonlySet<DeclKind>
+  edgeKinds: ReadonlySet<EdgeKind>
+  showInternal: boolean
+}
+
+/** Declarations that name something the domain is made of. */
+const ENTITIES: ReadonlyArray<DeclKind> = ['structure', 'inductive', 'type']
+/** Declarations that say what the domain does. */
+const BEHAVIOUR: ReadonlyArray<DeclKind> = ['definition', 'abbreviation', 'opaque', 'predicate']
+
+export const LENSES: Record<LensName, Lens> = {
+  domain: {
+    label: 'Domain',
+    question: 'What the domain is made of, without the proof bodies.',
+    kinds: new Set(DECL_KINDS),
+    edgeKinds: new Set(EDGE_KINDS.filter((kind) => kind !== 'proof_dependency')),
+    showInternal: false,
+  },
+  structure: {
+    label: 'Structure',
+    question: 'How the entities relate: which type is built out of which.',
+    kinds: new Set(ENTITIES),
+    edgeKinds: new Set<EdgeKind>(['type_dependency', 'field_type', 'constructor_dependency']),
+    showInternal: false,
+  },
+  behaviour: {
+    label: 'Behaviour',
+    question: 'What operates on what: which definition calls which.',
+    kinds: new Set(BEHAVIOUR),
+    edgeKinds: new Set<EdgeKind>(['type_dependency', 'value_dependency']),
+    showInternal: false,
+  },
+  rules: {
+    label: 'Rules',
+    question: 'What the domain guarantees, and about which declarations.',
+    kinds: new Set(DECL_KINDS),
+    edgeKinds: new Set<EdgeKind>(['statement_dependency']),
+    showInternal: false,
+  },
+  everything: {
+    label: 'Everything',
+    question: 'Every dependency Lean records, including proofs and generated declarations.',
+    kinds: new Set(DECL_KINDS),
+    edgeKinds: new Set(EDGE_KINDS),
+    showInternal: true,
+  },
+}
+
+export const LENS_NAMES = Object.keys(LENSES) as ReadonlyArray<LensName>
+
+/** The part of a view a lens decides; the focus, depth and namespaces stay as they were. */
+export type LensFilters = Pick<ViewOptions, 'kinds' | 'edgeKinds' | 'showInternal'>
+
+export function lensFilters(name: LensName): LensFilters {
+  const lens = LENSES[name]
   return {
-    mode: 'domain',
+    kinds: new Set(lens.kinds),
+    edgeKinds: new Set(lens.edgeKinds),
+    showInternal: lens.showInternal,
+  }
+}
+
+function same<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
+  return a.size === b.size && [...b].every((value) => a.has(value))
+}
+
+/** The lens these filters answer, or null once the reader has edited them by hand. */
+export function lensOf(options: ViewOptions): LensName | null {
+  return (
+    LENS_NAMES.find(
+      (name) =>
+        LENSES[name].showInternal === options.showInternal &&
+        same(options.kinds, LENSES[name].kinds) &&
+        same(options.edgeKinds, LENSES[name].edgeKinds),
+    ) ?? null
+  )
+}
+
+export function openingOptions(graph: DomainGraph): ViewOptions {
+  return {
+    ...lensFilters('domain'),
     focus: null,
     depth: 2,
     direction: 'downstream',
-    kinds: new Set(DECL_KINDS),
-    edgeKinds: new Set(DOMAIN_EDGE_KINDS),
     namespaces: new Set(graph.nodes.map((node) => node.namespace)),
-    showInternal: false,
     showExternal: false,
   }
 }

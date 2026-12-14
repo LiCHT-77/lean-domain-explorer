@@ -52,11 +52,14 @@ await shot('05-palette')
 await page.keyboard.press('Enter')
 await shot('06-palette-result')
 
-await page.locator('.explorer .modes button', { hasText: 'Everything' }).click()
-await shot('07-everything')
+for (const [index, lens] of ['Structure', 'Behaviour', 'Rules', 'Everything'].entries()) {
+  await page.locator('.explorer .modes button', { hasText: lens }).click()
+  await shot(`0${7 + index}-${lens.toLowerCase()}`)
+}
+await page.locator('.explorer .modes button', { hasText: 'Domain' }).click()
 
 await page.setViewportSize({ width: 390, height: 844 })
-await shot('08-phone')
+await shot('11-phone')
 
 await browser.close()
 await server.close()

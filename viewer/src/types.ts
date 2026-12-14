@@ -3,6 +3,7 @@ export type DeclKind =
   | 'inductive'
   | 'definition'
   | 'abbreviation'
+  | 'type'
   | 'predicate'
   | 'theorem'
   | 'axiom'
@@ -24,6 +25,7 @@ export const DECL_KINDS: ReadonlyArray<DeclKind> = [
   'inductive',
   'definition',
   'abbreviation',
+  'type',
   'predicate',
   'theorem',
   'axiom',
@@ -41,11 +43,6 @@ export const EDGE_KINDS: ReadonlyArray<EdgeKind> = [
   'field_type',
   'constructor_dependency',
 ]
-
-/** Edges a reader needs to understand the domain: everything but the proof body. */
-export const DOMAIN_EDGE_KINDS: ReadonlyArray<EdgeKind> = EDGE_KINDS.filter(
-  (kind) => kind !== 'proof_dependency',
-)
 
 export interface Field {
   name: string
