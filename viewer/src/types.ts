@@ -3,6 +3,7 @@ export type DeclKind =
   | 'inductive'
   | 'definition'
   | 'abbreviation'
+  | 'type'
   | 'predicate'
   | 'theorem'
   | 'axiom'
@@ -24,6 +25,7 @@ export const DECL_KINDS: ReadonlyArray<DeclKind> = [
   'inductive',
   'definition',
   'abbreviation',
+  'type',
   'predicate',
   'theorem',
   'axiom',

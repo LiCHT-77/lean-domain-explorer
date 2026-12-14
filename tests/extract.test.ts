@@ -18,7 +18,7 @@ const edgesFrom = (id: string, kind: string) =>
 
 describe('extracted graph', () => {
   it('records the snapshot it was extracted from', () => {
-    expect(graph.schemaVersion).toBe(1)
+    expect(graph.schemaVersion).toBe(2)
     expect(graph.leanVersion).toBe(
       readFileSync(resolve(repoRoot, 'fixtures/lean-toolchain'), 'utf8').trim().split(':v')[1],
     )
@@ -47,8 +47,6 @@ describe('extracted graph', () => {
       .map((candidate) => `${candidate.kind} ${candidate.id}`)
       .sort()
     expect(written).toEqual([
-      'abbreviation Fixture.OrderId',
-      'abbreviation Fixture.SkuId',
       'axiom Fixture.stockLedgerIsConsistent',
       'definition Fixture.Order.pay',
       'definition Fixture.Order.totalUnits',
@@ -76,7 +74,22 @@ describe('extracted graph', () => {
       'theorem Fixture.release_preserves_on_hand',
       'theorem Fixture.reserve_preserves_on_hand',
       'theorem Fixture.transition_respects_rules',
+      'type Fixture.OrderId',
+      'type Fixture.SkuId',
     ])
+  })
+
+  it('calls a declaration that names a type a type, whatever command declared it', () => {
+    expect(node('Fixture.OrderId').signature).toBe('Fixture.OrderId : Type')
+    expect(node('Fixture.Quantity.isPositive').kind).toBe('predicate')
+    expect(node('Fixture.Quantity.add').kind).toBe('definition')
+  })
+
+  it('reads the statement of an axiom as a statement, as it does for a theorem', () => {
+    expect(edgesFrom('Fixture.stockLedgerIsConsistent', 'statement_dependency')).toContain(
+      'Fixture.Stock',
+    )
+    expect(edgesFrom('Fixture.stockLedgerIsConsistent', 'type_dependency')).toEqual([])
   })
 
   it('reads the fields of a structure off its constructor', () => {

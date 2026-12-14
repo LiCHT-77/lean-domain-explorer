@@ -6,6 +6,7 @@ export type Tone = 'type' | 'value' | 'proof' | 'rule' | 'generated'
 export const TONE: Record<DeclKind, Tone> = {
   structure: 'type',
   inductive: 'type',
+  type: 'type',
   definition: 'value',
   abbreviation: 'value',
   opaque: 'value',
