@@ -44,11 +44,6 @@ export const EDGE_KINDS: ReadonlyArray<EdgeKind> = [
   'constructor_dependency',
 ]
 
-/** Edges a reader needs to understand the domain: everything but the proof body. */
-export const DOMAIN_EDGE_KINDS: ReadonlyArray<EdgeKind> = EDGE_KINDS.filter(
-  (kind) => kind !== 'proof_dependency',
-)
-
 export interface Field {
   name: string
   type: string

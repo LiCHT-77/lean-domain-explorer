@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { layout, type Box } from '../viewer/src/layout'
-import { buildView, domainViewOptions } from '../viewer/src/view'
+import { buildView, openingOptions } from '../viewer/src/view'
 import { loadGraph } from './graph'
 
 const graph = loadGraph()
-const options = domainViewOptions(graph)
+const options = openingOptions(graph)
 const whole = buildView(graph, { ...options, focus: null })
 const everything = buildView(graph, {
   ...options,

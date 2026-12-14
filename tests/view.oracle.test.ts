@@ -69,7 +69,7 @@
  * child's; `tests/extract.test.ts` checks that on the generated graph, and no
  * law here decides a cyclic chain. The oracle judges what is drawn, not how it
  * is laid out: dagre placement and the React Flow rendering are outside it.
- * `searchNodes` and `domainViewOptions` are left to the ordinary tests.
+ * `searchNodes` and the lenses are left to the ordinary tests.
  */
 import fc from 'fast-check'
 import { differs, oracleProperty, pass, type Observation, type Verdict } from '@tanstack/oracles'
@@ -206,7 +206,6 @@ function resolve(history: History): Plan {
     edges,
   }
   const options: ViewOptions = {
-    mode: history.edgeMask[EDGE_KINDS.indexOf('proof_dependency')] === true ? 'dependency' : 'domain',
     focus: history.focus < 0 || ids.length === 0 ? null : ids[history.focus % ids.length]!,
     depth: history.depth >= UNLIMITED_DEPTH ? Infinity : history.depth,
     direction: DIRECTIONS[history.direction % DIRECTIONS.length]!,

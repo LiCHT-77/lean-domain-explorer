@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
   DECL_KINDS,
-  DOMAIN_EDGE_KINDS,
   EDGE_KINDS,
   type DeclKind,
   type DeclNode,
@@ -9,7 +8,14 @@ import {
   type EdgeKind,
 } from '../types'
 import { EDGE_LABELS, TONE } from '../kinds'
-import { searchNodes, type ViewMode, type ViewOptions } from '../view'
+import {
+  LENSES,
+  LENS_NAMES,
+  lensFilters,
+  lensOf,
+  searchNodes,
+  type ViewOptions,
+} from '../view'
 
 interface Props {
   graph: DomainGraph
@@ -58,13 +64,7 @@ export function Explorer({
   const results = useMemo(() => searchNodes(graph, query, options), [graph, query, options])
   const byModule = useMemo(() => groupByModule(results), [results])
   const shown = useMemo(() => searchNodes(graph, '', options).length, [graph, options])
-
-  const setMode = (mode: ViewMode) =>
-    onChange({
-      mode,
-      edgeKinds: new Set(mode === 'domain' ? DOMAIN_EDGE_KINDS : EDGE_KINDS),
-      showInternal: mode === 'dependency',
-    })
+  const lens = lensOf(options)
 
   return (
     <aside className="pane explorer">
@@ -79,25 +79,24 @@ export function Explorer({
         </button>
       </header>
 
-      <div className="modes" role="tablist">
-        {(['domain', 'dependency'] as ReadonlyArray<ViewMode>).map((mode) => (
+      <div className="modes" role="tablist" aria-label="what the graph answers">
+        {LENS_NAMES.map((name) => (
           <button
-            key={mode}
+            key={name}
             type="button"
             role="tab"
-            aria-selected={options.mode === mode}
-            className={options.mode === mode ? 'active' : ''}
-            title={
-              mode === 'domain'
-                ? 'What the domain is made of: no proof bodies, no generated declarations'
-                : 'Every dependency Lean records, including proofs and generated declarations'
-            }
-            onClick={() => setMode(mode)}
+            aria-selected={lens === name}
+            className={lens === name ? 'active' : ''}
+            title={LENSES[name].question}
+            onClick={() => onChange(lensFilters(name))}
           >
-            {mode === 'domain' ? 'Domain' : 'Everything'}
+            {LENSES[name].label}
           </button>
         ))}
       </div>
+      <p className="meta lens-question">
+        {lens === null ? 'Filters of your own.' : LENSES[lens].question}
+      </p>
 
       <section className="declarations">
         <div className="search">
