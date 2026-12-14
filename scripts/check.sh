@@ -9,7 +9,7 @@ if ! command -v lake > /dev/null; then
   exec nix --extra-experimental-features 'nix-command flakes' develop --command "$0" "$@"
 fi
 
-scripts/extract.sh
+scripts/extract.sh fixtures Fixture
 npm run typecheck
 npx vitest run
 
